@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>💧 Pengingat Minum Air</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #00c6ff, #0072ff);
+      color: white;
+      margin: 0;
+    }
+    h1 { margin-bottom: 20px; text-shadow: 1px 1px 3px rgba(0,0,0,0.3); }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    input[type="time"] {
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 16px;
+    }
+    button {
+      padding: 10px 20px;
+      border-radius: 12px;
+      border: none;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button#set { background-color: #fff; color: #0072ff; }
+    button#test { background-color: #00ffea; color: #0072ff; }
+    button:hover { transform: scale(1.05); }
+    #timer { font-size: 48px; margin-top: 30px; text-shadow: 2px 2px 5px rgba(0,0,0,0.3); }
+    .glass {
+      width: 100px;
+      height: 200px;
+      border: 3px solid white;
+      border-radius: 0 0 20px 20px;
+      position: relative;
+      margin-top: 30px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.1);
+    }
+    .water {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 0%;
+      background: rgba(0,255,255,0.6);
+      transition: height 1s linear;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>💧 Pengingat Minum Air</h1>
+
+  <div class="controls">
+    <input type="time" id="alarmTime">
+    <button id="set" onclick="setAlarm()">Set Pengingat</button>
+    <button id="test" onclick="testNotification()">Tes Notifikasi</button>
+  </div>
+
+  <div id="timer">Belum ada pengingat</div>
+
+  <div class="glass">
+    <div class="water" id="water"></div>
+  </div>
+
+  <audio id="notifSound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3" preload="auto"></audio>
+
+  <script>
+    let alarmTime = null;
+    let countdownInterval;
+
+    if (Notification.permission !== "granted") {
+      Notification.requestPermission();
+    }
+
+    function setAlarm() {
+      const timeInput = document.getElementById('alarmTime').value;
+      if (!timeInput) {
+        alert("Pilih waktu dulu!");
+        return;
+      }
+
+      const [hours, minutes] = timeInput.split(":").map(Number);
+      alarmTime = { hours, minutes };
+      document.getElementById('timer').textContent = `Pengingat di set pukul ${hours.toString().padStart(2,'0')}:${minutes.toString().padStart(2,'0')}`;
+
+      clearInterval(countdownInterval);
+      countdownInterval = setInterval(updateCountdown, 1000);
+    }
+
+    function updateCountdown() {
+      if (!alarmTime) return;
+
+      const now = new Date();
+      let alarmDate = new Date();
+      alarmDate.setHours(alarmTime.hours, alarmTime.minutes, 0, 0);
+
+      let diff = alarmDate - now;
+
+      if (diff <= 0) {
+        showNotification("Waktunya minum air! 💧");
+        document.getElementById('timer').textContent = "Pengingat selesai!";
+        document.getElementById('water').style.height = '100%';
+        alarmTime = null;
+        clearInterval(countdownInterval);
+        return;
+      }
+
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+      document.getElementById('timer').textContent =
+        `${hours.toString().padStart(2,'0')}:${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+
+      // Update gelas air
+      const totalSeconds = (alarmDate - new Date().setHours(0,0,0,0)) / 1000;
+      const elapsedSeconds = totalSeconds - diff/1000;
+      let percentage = Math.min((elapsedSeconds/totalSeconds)*100, 100);
+      document.getElementById('water').style.height = `${percentage}%`;
+    }
+
+    function showNotification(message) {
+      if (Notification.permission === "granted") {
+        new Notification(message, { 
+          body: "Segera minum air sekarang!", 
+          icon: "https://cdn-icons-png.flaticon.com/512/2838/2838894.png" 
+        });
+        document.getElementById('notifSound').play();
+      } else {
+        alert(message);
+      }
+    }
+
+    function testNotification() {
+      showNotification("Ini adalah tes notifikasi 💧");
+    }
+  </script>
+
+</body>
+</html>
